@@ -194,7 +194,7 @@ async function logoutDevice(button){
 function showModal(title,html){$('#modal-title').textContent=title;$('#modal-body').innerHTML=html;selectedPhoto=null;if(!$('#modal').open)$('#modal').showModal();$('#modal').scrollTop=0;}
 function closeModal(){if(S.saving)return;$('#modal').close();selectedPhoto=null;}
 function destinationOptions(exclude=null,selected=null,root=false){
- const choices=S.entries.filter(e=>(e.kind==='place'||e.is_container)&&(!exclude||!descendant(e.id,exclude))).sort((a,b)=>pathName(a.id).localeCompare(pathName(b.id),'zh-CN'));
+ const choices=eligibleDestinations(exclude,root).sort((a,b)=>pathName(a.id).localeCompare(pathName(b.id),'zh-CN'));
  return `${root?`<option value="" ${selected===null?'selected':''}>我的家（最上层）</option>`:'<option value="">请选择收纳位置</option>'}${choices.map(e=>`<option value="${esc(e.id)}" ${e.id===selected?'selected':''}>${esc(pathName(e.id))}</option>`).join('')}`;
 }
 function openEntryForm(kind='item',editId=null){
@@ -203,12 +203,12 @@ function openEntryForm(kind='item',editId=null){
  <div class="field"><label for="entry-name">${place?'位置叫什么':'东西叫什么'}<span class="required">*</span></label><input id="entry-name" name="name" maxlength="100" placeholder="${place?'例如：主卧、衣柜、右侧第二个抽屉':'例如：爸爸的灰色毛衣'}" value="${esc(e?.name||'')}" required></div>
  ${!e?`<div class="field"><label for="entry-parent">${place?'放在哪个位置下面':'放在哪里'}${!place?'<span class="required">*</span>':''}</label><select id="entry-parent" name="parent_id" ${place?'':'required'}>${destinationOptions(null,parent,place)}</select>${!place?'<button type="button" class="inline-link" data-action="toggle-quick">'+icon('plus')+'没有合适的位置？新建一个</button>':''}</div>
  <div id="quick-place" class="quick-place" hidden><label for="quick-name">新位置名称</label><input id="quick-name" maxlength="100" placeholder="例如：衣柜左侧抽屉"><label for="quick-parent">属于哪个位置</label><select id="quick-parent">${destinationOptions(null,parent,true)}</select><button type="button" class="button subtle" data-action="quick-save">保存并选用这个位置</button><p id="quick-error" class="form-error" hidden></p></div>`:`<div class="move-current"><small>当前位置</small>${esc(pathName(e.parent_id))}<br><span class="small-note">换位置请在详情里选择“搬到别处”。</span></div>`}
- ${!place&&!e?'<label class="checkbox"><input type="checkbox" name="is_private">仅自己可见</label><p class="small-note">其他普通成员看不到这件物品。家庭管理账号仍可查看。换设备或退出后无法自动恢复，保存后不能更改可见范围。</p>':e?.is_private?'<p class="notice">私人物品</p>':''}
+ ${!place&&!e?'<label class="checkbox"><input type="checkbox" name="is_private">仅自己可见</label>':e?.is_private?'<p class="notice">私人物品</p>':''}
  <div class="field" id="photo-field"><div class="field-label">${place?'柜子 / 位置照片':'物品照片'}<span class="optional">选填</span></div>${place?'<p class="photo-field-hint">拍下柜子全貌、抽屉或收纳箱，照片会直接展示在收纳位置中。</p>':''}<input type="file" id="photo-file" accept="image/*" hidden><div id="photo-preview-area">${e?.photo_key?photoPreview(photoUrl(e)):photoAdd()}</div></div>
  ${!place?`<label class="checkbox"><input type="checkbox" name="is_container" ${e?.is_container?'checked':''}>这是一箱、一袋或收纳盒，可以继续登记里面的物品。</label>`:''}
  <details ${e?'open':''}><summary>补充信息<span class="optional">选填</span></summary>${!place?`<div class="two-fields"><div class="field"><label for="entry-category">物品类别</label><select id="entry-category" name="category"><option value="">未分类</option>${categories.map(c=>`<option ${e?.category===c?'selected':''}>${c}</option>`).join('')}</select></div><div class="field"><label for="entry-owner">属于谁</label><input id="entry-owner" name="owner" maxlength="50" placeholder="例如：爸爸" value="${esc(e?.owner||'')}"></div></div>`:''}<div class="field"><label for="entry-aliases">其他叫法</label><input id="entry-aliases" name="aliases" maxlength="300" placeholder="例如：灰毛衣、针织衫" value="${esc(e?.aliases||'')}"></div><div class="field"><label for="entry-note">备注</label><textarea id="entry-note" name="note" maxlength="1500" placeholder="写下帮助辨认的特征，或者其他想记住的事。">${esc(e?.note||'')}</textarea></div></details>
  <p class="form-error" id="form-error" hidden></p><div class="form-actions"><button type="button" class="button secondary" data-action="close">取消</button><button type="submit" class="button primary">${icon('check')}${e?'保存修改':'保存记录'}</button></div>${!e&&!place?'<label class="checkbox small-note"><input type="checkbox" name="continue">保存后继续登记到同一位置</label>':''}</form>`);
- const form=$('#entry-form');
+ installPickers();const form=$('#entry-form');
  if(form.elements.is_private){
  const updateScope=()=>{const hidden=!!getEntry(form.elements.parent_id.value)?.is_private;
  if(hidden)form.elements.is_private.checked=true;};
@@ -216,7 +216,7 @@ function openEntryForm(kind='item',editId=null){
  }form.dataset.originalPhoto=e?.photo_key||'';
  $('#photo-file').addEventListener('change',choosePhoto);form.addEventListener('submit',saveEntry);
 }
-function photoAdd(){return `<button type="button" class="photo-add" data-action="choose-photo">${icon('camera')}<span>拍照或选择照片<small>拍了就直接展示，不会藏在附件里</small></span></button>`;}
+function photoAdd(){return `<button type="button" class="photo-add" data-action="choose-photo">${icon('camera')}<span>拍照或选择照片</span></button>`;}
 function photoPreview(url){return `<img class="photo-preview" data-photo-src="${esc(url)}" alt="待保存的照片"><div class="photo-toolbar"><button type="button" class="inline-link" data-action="choose-photo">${icon('camera')}换一张</button><button type="button" class="inline-link danger" data-action="remove-photo">移除照片</button></div>`;}
 async function choosePhoto(event){
  const file=event.target.files[0];if(!file)return;
@@ -264,7 +264,7 @@ async function saveEntry(event){
 async function quickSave(){
  const name=$('#quick-name').value.trim();const error=$('#quick-error');if(!name){error.textContent='请填写新位置名称。';error.hidden=false;return;}
  const button=$('[data-action=quick-save]');button.disabled=true;
- try{const p=await createEntry({kind:'place',name,parent_id:$('#quick-parent').value||null,is_container:1});if(!S.demo)S.entries.unshift(p);$('#entry-parent').innerHTML=destinationOptions(null,p.id);$('#quick-parent').innerHTML=destinationOptions(null,p.id,true);$('#quick-place').hidden=true;$('#quick-name').value='';error.hidden=true;toast('位置已建好，已为您选中。');}
+ try{const p=await createEntry({kind:'place',name,parent_id:$('#quick-parent').value||null,is_container:1});if(!S.demo)S.entries.unshift(p);$('#entry-parent').innerHTML=destinationOptions(null,p.id);$('#quick-parent').innerHTML=destinationOptions(null,p.id,true);for(const el of [$('#entry-parent'),$('#quick-parent')])el.dispatchEvent(new Event('change'));$('#quick-place').hidden=true;$('#quick-name').value='';error.hidden=true;toast('位置已建好，已为您选中。');}
  catch(e){error.textContent=e.message;error.hidden=false;}finally{button.disabled=false;}
 }
 function openDetail(id){
@@ -280,9 +280,9 @@ function openDetail(id){
 function openMove(id){
  const e=getEntry(id);if(!e)return;
  showModal('搬到别处',`<form id="move-form"><div class="move-current"><strong>${esc(e.name)}</strong><small class="section-gap">现在放在</small>${esc(pathName(e.parent_id))}</div><div class="field"><label for="move-parent">要搬到哪里<span class="required">*</span></label><select id="move-parent" ${e.kind==='item'?'required':''}>${destinationOptions(e.id,e.parent_id,e.kind==='place')}</select></div>${e.is_container?'<div class="notice">里面的物品会跟着一起移动，不用逐件修改。</div>':''}<p id="form-error" class="form-error" hidden></p><div class="form-actions"><button type="button" class="button secondary" data-action="detail" data-id="${esc(id)}">返回</button><button class="button primary" type="submit">${icon('check')}确认新位置</button></div></form>`);
- $('#move-form').addEventListener('submit',async event=>{
+ installPickers();$('#move-form').addEventListener('submit',async event=>{
   event.preventDefault();if(S.saving)return;const parent=$('#move-parent').value||null;
-  if(parent===e.parent_id){toast('这件东西已经在这里了。');return;}
+  if(e.kind==="item"&&!parent){formError("请先选择收纳位置。");return;}if(parent===e.parent_id){toast('这件东西已经在这里了。');return;}
   S.saving=true;const submit=$('#move-form [type=submit]');submit.disabled=true;
   try{await updateEntry(e,{action:'move',parent_id:parent});S.saving=false;closeModal();if(!S.demo)await sync();else render();toast('新位置已记好。');openDetail(id);}
   catch(err){if(err.status===409)await sync();formError(err.message);}finally{S.saving=false;if(document.contains(submit))submit.disabled=false;}
@@ -360,3 +360,62 @@ setInterval(async()=>{
  }
  }catch(e){if(e.status===401&&token===access())await sync()}finally{polling=false}
 },15000)
+
+function eligibleDestinations(exclude,placesOnly){
+ const moving=getEntry(exclude);
+ return S.entries.filter(e=>(e.kind==='place'||(!placesOnly&&e.kind==='item'&&e.is_container&&(!moving||moving.is_private||!e.is_private)))&&(!exclude||!descendant(e.id,exclude)));
+}
+function installPickers(){
+ for(const field of document.querySelectorAll('#entry-parent,#quick-parent,#move-parent')){
+  const trigger=document.createElement('button');
+  trigger.type='button';trigger.className='pick-trigger';trigger.setAttribute('aria-haspopup','dialog');
+  field.required=false;field.hidden=true;field.after(trigger);
+  const update=()=>{trigger.textContent=field.selectedOptions[0]?.textContent||'请选择收纳位置';trigger.setAttribute('aria-label',(field.labels[0]?.textContent||'选择位置')+' '+trigger.textContent)};
+  field.addEventListener('change',update);update();
+  const label=field.labels[0];if(label)label.onclick=ev=>{ev.preventDefault();trigger.click()};
+  trigger.onclick=()=>pickDestination(field,trigger);
+ }
+}
+function pickDestination(field,trigger){
+ const options=Array.from(field.options);
+ const valid=new Set(options.map(o=>o.value));
+ const entries=S.entries.filter(e=>valid.has(e.id)).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'));
+ const root=options[0].textContent.includes('最上层');
+ const boxes=entries.filter(e=>e.kind==='item');
+ let box=getEntry(field.value)?.kind==='item',here=null;
+ const dlg=document.createElement('dialog');
+ dlg.className='pick-dialog';
+ dlg.setAttribute('aria-label','选择收纳位置');
+ dlg.innerHTML='<div class="modal-header"><h2>选择收纳位置</h2><button type="button" class="inline-link" data-close>取消</button></div><div class="pick-inner"><div class="pick-tabs" hidden><button type="button">位置</button><button type="button">箱袋</button></div><input type="search" placeholder="搜索房间、柜子或抽屉" aria-label="搜索位置"><div class="pick-path"></div><div class="pick-list"></div></div>';
+ document.body.append(dlg);
+ const q=dlg.querySelector('input'),path=dlg.querySelector('.pick-path'),list=dlg.querySelector('.pick-list'),tabs=dlg.querySelector('.pick-tabs');
+ tabs.hidden=root||!boxes.length;
+ const choose=id=>{field.value=id;field.dispatchEvent(new Event('change',{bubbles:true}));dlg.close()};
+ function button(parent,label,fn,cls=''){
+  const b=document.createElement('button');b.type='button';b.textContent=label;b.className=cls;b.onclick=fn;parent.append(b);return b
+ }
+ function draw(){
+  const term=q.value.trim().toLowerCase();
+  path.replaceChildren();list.replaceChildren();list.scrollTop=0;
+  q.placeholder=box?'搜索箱袋名称':'搜索房间、柜子或抽屉';
+  Array.from(tabs.children).forEach((b,i)=>{b.setAttribute('aria-pressed',String(box===!!i));b.onclick=()=>{box=!!i;here=null;q.value='';draw()}});
+  const places=entries.filter(e=>e.kind==='place');
+  const placeIds=new Set(places.map(x=>x.id)),parents=new Set(places.map(x=>x.parent_id));const parent=e=>placeIds.has(e.parent_id)?e.parent_id:null;
+  if(!term&&!box){
+   if(here)button(path,'‹ 上一级',()=>{here=parent(getEntry(here));draw()},'inline-link');
+   const crumb=document.createElement('strong');crumb.textContent=here?pathName(here):'我的家';path.append(crumb);
+   if(here||root)button(path,here?'选这里 · '+getEntry(here).name:'选我的家（最上层）',()=>choose(here||''),'pick-current');
+  }
+  const rows=(box?boxes:places).filter(e=>term?pathName(e.id).toLowerCase().includes(term):box||parent(e)===here);
+  for(const e of rows){
+   const deeper=!term&&!box&&parents.has(e.id);
+   const b=button(list,e.name,()=>{if(deeper){here=e.id;draw()}else choose(e.id)},deeper?'pick-deeper':'');
+   if(term||box){const sub=document.createElement('small');sub.textContent=pathName(e.parent_id);b.append(sub)}
+   if(field.value===e.id)b.setAttribute('aria-current','true')
+  }
+  if(!rows.length)list.textContent=term?'没有找到，换个名称试试。':'还没有收纳位置，请先新建。';
+ }
+ q.oninput=draw;dlg.querySelector('[data-close]').onclick=()=>dlg.close();
+ dlg.onclose=()=>{dlg.remove();trigger.focus()};draw();dlg.showModal()
+}
+
