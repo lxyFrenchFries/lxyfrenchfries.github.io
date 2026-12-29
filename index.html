@@ -1,1 +1,32 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>家里有 · 访问测试</title><style>body{background:#fff6e8;color:#513627;font:19px/1.7 system-ui;margin:0}main{max-width:420px;margin:12vh auto;padding:26px}section{background:#fff;border-radius:24px;padding:25px;box-shadow:0 8px 35px #7835090d}h1{color:#a34629;font-size:34px;margin:0}h2{font-size:23px;color:#356345}button{font:inherit;color:white;background:#a34629;border:0;border-radius:14px;padding:10px 25px}small{color:#775a48}</style><main><section><h1>家里有</h1><small>家庭收纳 · 访问测试</small><h2>✓ 网页已打开</h2><p id="check">正在检查页面功能…</p><p>这是测试页，暂时不能登记物品或上传照片。</p><button onclick="location.reload()">重新测试</button></section></main><script>document.getElementById('check').textContent='页面功能正常 · '+new Date().toLocaleTimeString('zh-CN')</script></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+ <meta name="theme-color" content="#8a432f"><meta name="description" content="家里有，家人的物品位置簿。登记物品、记住位置，搬到哪里都找得到。">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data: blob:; connect-src https://jialiyou-lxy.pages.dev blob:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><title>家里有 · 家庭物品簿</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script>
+</head>
+<body>
+ <div class="shell">
+  <aside class="sidebar">
+   <a class="brand" href="/" aria-label="家里有首页"><span class="brand-icon" data-icon="box"></span><span>家里有<small>家庭物品簿</small></span></a>
+   <div class="sidebar-label">好好收纳，轻松找到</div>
+   <nav class="desktop-nav" aria-label="主要导航">
+    <button data-page="search" class="active"><span data-icon="search"></span>找东西</button>
+    <button data-page="places"><span data-icon="cabinet"></span>收纳位置</button>
+    <button data-page="history"><span data-icon="history"></span>搬动记录</button>
+    <button data-page="family"><span data-icon="family"></span>家庭与备份</button>
+   </nav>
+   <div class="sidebar-tip"><span data-icon="heart"></span><p>记下一个位置，<br>少一次翻箱倒柜。</p></div>
+   <div class="household"><span class="avatar" data-icon="home"></span><div>我的家<small>家人的共同物品簿</small></div></div>
+  </aside>
+  <div class="main-wrap">
+   <header class="topbar"><div class="mobile-brand"><span data-icon="box"></span>家里有</div><span class="breadcrumb" id="breadcrumb">我的家 / 找东西</span><div class="top-actions"><button class="icon-button" id="refresh" aria-label="刷新记录" title="刷新记录"><span data-icon="refresh"></span></button><button class="button primary" id="add-item"><span data-icon="plus"></span><span>登记物品</span></button></div></header>
+   <div id="demo-banner" class="demo-banner" hidden><span>正在体验示例，所有修改仅用于演示。</span><button id="exit-demo">开始记录自家物品</button></div>
+   <main id="main" tabindex="-1"><div class="loading">正在打开家里的物品簿…</div></main>
+   <footer class="page-footer">家里的东西，心里有数。<span>家里有 · 家庭物品簿</span></footer>
+  </div>
+ </div>
+ <nav class="bottom-nav" aria-label="手机导航"><button data-page="search" class="active"><span data-icon="search"></span>找东西</button><button data-page="places"><span data-icon="cabinet"></span>位置</button><button data-page="history"><span data-icon="history"></span>搬动</button><button data-page="family"><span data-icon="family"></span>家庭</button></nav>
+ <dialog id="modal"><div class="modal-header"><h2 id="modal-title"></h2><button id="close-modal" class="icon-button" aria-label="关闭窗口"><span data-icon="close"></span></button></div><div id="modal-body"></div></dialog>
+ <div id="toast" role="status" aria-live="polite" hidden></div>
+</body></html>
