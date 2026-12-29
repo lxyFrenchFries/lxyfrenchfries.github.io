@@ -140,7 +140,7 @@ function card(e){
  const photo=photoUrl(e);const demo=e.demoImage;
  return `<button class="item-card ${photo||demo?'':'plain-card'}" data-action="detail" data-id="${esc(e.id)}" aria-label="${esc(e.name+'，放在'+pathName(e.parent_id))}">
  ${photo?`<img class="card-image" data-photo-src="${esc(photo)}" alt="${esc(e.name)}的照片" loading="lazy">`:demo?`<div class="demo-image ${demo==='tools'?'warm':demo==='document'?'blue':''}">${icon(demo)}<span class="demo-label">示例插图</span></div>`:''}
- <div class="card-content">${!photo&&!demo?`<div class="plain-symbol">${icon(itemIcon(e))}<span class="tag">${esc(e.category||'未分类')}</span></div>`:''}<h3 class="card-title">${esc(e.name)}</h3><p class="card-location">${icon('pin')}<span>${esc(pathName(e.parent_id))}</span></p>${e.missing?'<span class="missing-tag">位置待确认</span>':''}<div class="card-meta"><span>${photo||demo?esc(e.category||'未分类'):esc(e.is_container?'收纳箱袋':e.owner||'家人物品')}${(photo||demo)&&e.owner?' · '+esc(e.owner):''}</span><span>${shortDate(e.updated_at)} 更新</span></div></div></button>`;
+ <div class="card-content">${!photo&&!demo?`<div class="plain-symbol">${icon(itemIcon(e))}<span class="tag">${esc(e.category||'未分类')}</span></div>`:''}<h3 class="card-title">${e.is_private?'<span class="tag">私密</span> ':''}${esc(e.name)}</h3><p class="card-location">${icon('pin')}<span>${esc(pathName(e.parent_id))}</span></p>${e.missing?'<span class="missing-tag">位置待确认</span>':''}<div class="card-meta"><span>${photo||demo?esc(e.category||'未分类'):esc(e.is_container?'收纳箱袋':e.owner||'家人物品')}${(photo||demo)&&e.owner?' · '+esc(e.owner):''}</span><span>${shortDate(e.updated_at)} 更新</span></div></div></button>`;
 }
 function renderPlaces(){
  if(S.place&&!getEntry(S.place))S.place=null;
@@ -203,11 +203,17 @@ function openEntryForm(kind='item',editId=null){
  <div class="field"><label for="entry-name">${place?'位置叫什么':'东西叫什么'}<span class="required">*</span></label><input id="entry-name" name="name" maxlength="100" placeholder="${place?'例如：主卧、衣柜、右侧第二个抽屉':'例如：爸爸的灰色毛衣'}" value="${esc(e?.name||'')}" required></div>
  ${!e?`<div class="field"><label for="entry-parent">${place?'放在哪个位置下面':'放在哪里'}${!place?'<span class="required">*</span>':''}</label><select id="entry-parent" name="parent_id" ${place?'':'required'}>${destinationOptions(null,parent,place)}</select>${!place?'<button type="button" class="inline-link" data-action="toggle-quick">'+icon('plus')+'没有合适的位置？新建一个</button>':''}</div>
  <div id="quick-place" class="quick-place" hidden><label for="quick-name">新位置名称</label><input id="quick-name" maxlength="100" placeholder="例如：衣柜左侧抽屉"><label for="quick-parent">属于哪个位置</label><select id="quick-parent">${destinationOptions(null,parent,true)}</select><button type="button" class="button subtle" data-action="quick-save">保存并选用这个位置</button><p id="quick-error" class="form-error" hidden></p></div>`:`<div class="move-current"><small>当前位置</small>${esc(pathName(e.parent_id))}<br><span class="small-note">换位置请在详情里选择“搬到别处”。</span></div>`}
+ ${!place&&!e?'<label class="checkbox"><input type="checkbox" name="is_private">仅自己和管理员可见</label><p class="small-note">勾选后，物品、照片和搬动记录仅本次登录和管理员可见。换设备或退出后需联系管理员。保存后不可更改可见范围。</p>':e?.is_private?'<p class="notice">私人物品 · 仅登记人和管理员可见</p>':''}
  <div class="field" id="photo-field"><div class="field-label">${place?'柜子 / 位置照片':'物品照片'}<span class="optional">选填</span></div>${place?'<p class="photo-field-hint">拍下柜子全貌、抽屉或收纳箱，照片会直接展示在收纳位置中。</p>':''}<input type="file" id="photo-file" accept="image/*" hidden><div id="photo-preview-area">${e?.photo_key?photoPreview(photoUrl(e)):photoAdd()}</div></div>
  ${!place?`<label class="checkbox"><input type="checkbox" name="is_container" ${e?.is_container?'checked':''}>这是一箱、一袋或收纳盒，可以继续登记里面的物品。</label>`:''}
  <details ${e?'open':''}><summary>补充信息<span class="optional">选填</span></summary>${!place?`<div class="two-fields"><div class="field"><label for="entry-category">物品类别</label><select id="entry-category" name="category"><option value="">未分类</option>${categories.map(c=>`<option ${e?.category===c?'selected':''}>${c}</option>`).join('')}</select></div><div class="field"><label for="entry-owner">属于谁</label><input id="entry-owner" name="owner" maxlength="50" placeholder="例如：爸爸" value="${esc(e?.owner||'')}"></div></div>`:''}<div class="field"><label for="entry-aliases">其他叫法</label><input id="entry-aliases" name="aliases" maxlength="300" placeholder="例如：灰毛衣、针织衫" value="${esc(e?.aliases||'')}"></div><div class="field"><label for="entry-note">备注</label><textarea id="entry-note" name="note" maxlength="1500" placeholder="写下帮助辨认的特征，或者其他想记住的事。">${esc(e?.note||'')}</textarea></div></details>
  <p class="form-error" id="form-error" hidden></p><div class="form-actions"><button type="button" class="button secondary" data-action="close">取消</button><button type="submit" class="button primary">${icon('check')}${e?'保存修改':'保存记录'}</button></div>${!e&&!place?'<label class="checkbox small-note"><input type="checkbox" name="continue">保存后继续登记到同一位置</label>':''}</form>`);
- const form=$('#entry-form');form.dataset.originalPhoto=e?.photo_key||'';
+ const form=$('#entry-form');
+ if(form.elements.is_private){
+ const updateScope=()=>{const hidden=!!getEntry(form.elements.parent_id.value)?.is_private;
+ if(hidden)form.elements.is_private.checked=true;};
+ form.elements.parent_id.addEventListener('change',updateScope);updateScope();
+ }form.dataset.originalPhoto=e?.photo_key||'';
  $('#photo-file').addEventListener('change',choosePhoto);form.addEventListener('submit',saveEntry);
 }
 function photoAdd(){return `<button type="button" class="photo-add" data-action="choose-photo">${icon('camera')}<span>拍照或选择照片<small>拍了就直接展示，不会藏在附件里</small></span></button>`;}
@@ -242,15 +248,16 @@ async function photoKey(form){
 async function saveEntry(event){
  event.preventDefault();if(S.saving)return;const form=event.currentTarget;if(!form.reportValidity())return;
  const fields=new FormData(form);const e=getEntry(form.dataset.edit);const kind=form.dataset.kind;const parent=fields.get('parent_id')||null;
- const data={kind,name:String(fields.get('name')||'').trim(),parent_id:parent,category:String(fields.get('category')||''),owner:String(fields.get('owner')||''),aliases:String(fields.get('aliases')||''),note:String(fields.get('note')||''),is_container:kind==='place'||fields.has('is_container')?1:0};
+ const data={kind,is_private:e?!!e.is_private:fields.has('is_private'),name:String(fields.get('name')||'').trim(),parent_id:parent,category:String(fields.get('category')||''),owner:String(fields.get('owner')||''),aliases:String(fields.get('aliases')||''),note:String(fields.get('note')||''),is_container:kind==='place'||fields.has('is_container')?1:0};
  if(!data.name){formError('请填写名称。');return;}
  if(!e&&kind==='item'&&!parent){formError('请先新建或选择一个收纳位置。');return;}
+ if(!e&&getEntry(parent)?.is_private&&!data.is_private){formError('私人箱袋里只能登记私人物品。');return;}
  const keep=fields.has('continue');S.saving=true;form.querySelectorAll('button').forEach(b=>b.disabled=true);
  try{
   data.photo_key=await photoKey(form);
   if(e)await updateEntry(e,{...data,action:'edit'});else await createEntry(data);
   S.saving=false;closeModal();if(!S.demo)await sync();else render();toast(e?'修改已保存':'已登记：'+data.name);
-  if(keep){const previous=S.place;S.place=parent;openEntryForm('item');S.place=previous;$('#entry-form [name=continue]').checked=true;}
+  if(keep){const previous=S.place;S.place=parent;openEntryForm('item');S.place=previous;$('#entry-form [name=continue]').checked=true;if(data.is_private)$('#entry-form [name=is_private]').checked=true;}
  }catch(err){if(err.status===409)await sync();formError(err.message);}
  finally{S.saving=false;if(document.contains(form))form.querySelectorAll('button').forEach(b=>b.disabled=false);}
 }
@@ -263,7 +270,7 @@ async function quickSave(){
 function openDetail(id){
  const e=getEntry(id);if(!e){toast('这条记录不存在，请刷新后重试。');return;}
  const locationPhotos=ancestors(e.parent_id).reverse().filter(p=>p.photo_key).slice(0,2),photo=photoUrl(e);const moves=S.movements.filter(m=>m.entry_id===id).slice(0,10);const contained=S.entries.filter(x=>x.parent_id===id&&x.kind==='item');
- showModal('物品详情',`${photo?`<img class="detail-photo" data-photo-src="${esc(photo)}" alt="${esc(e.name)}的照片，点击放大" data-action="view-photo" data-id="${esc(e.id)}">`:e.demoImage?`<div class="demo-image ${e.demoImage==='tools'?'warm':e.demoImage==='document'?'blue':''}">${icon(e.demoImage)}<span class="demo-label">示例插图</span></div>`:''}<h2 class="detail-title">${esc(e.name)}</h2>${e.missing?'<p class="notice orange">家人标记了“这里没找到”，这个位置需要重新确认。</p>':''}
+ showModal(e.is_private?'私人物品 · 仅登记人和管理员可见':'物品详情',`${photo?`<img class="detail-photo" data-photo-src="${esc(photo)}" alt="${esc(e.name)}的照片，点击放大" data-action="view-photo" data-id="${esc(e.id)}">`:e.demoImage?`<div class="demo-image ${e.demoImage==='tools'?'warm':e.demoImage==='document'?'blue':''}">${icon(e.demoImage)}<span class="demo-label">示例插图</span></div>`:''}<h2 class="detail-title">${esc(e.name)}</h2>${e.missing?'<p class="notice orange">家人标记了“这里没找到”，这个位置需要重新确认。</p>':''}
  <div class="location-box"><small>${icon('pin')}放在这里</small><p>${esc(pathName(e.parent_id))}</p><button class="inline-link" data-action="open-place" data-id="${esc(e.parent_id)}">${icon('cabinet')}看看这个位置</button></div>${locationPhotos.length?`<section class="detail-location-photos"><h3>认一认存放位置</h3>${locationPhotos.map(p=>`<figure><figcaption>${esc(pathName(p.id))}</figcaption><button class="location-photo-button" data-action="view-photo" data-id="${esc(p.id)}" data-return-id="${esc(e.id)}" aria-label="放大${esc(p.name)}的位置照片"><img class="location-photo" data-photo-src="${esc(photoUrl(p))}" alt="${esc(p.name)}的位置照片"><span class="photo-enlarge">查看大图</span></button></figure>`).join('')}</section>`:''}<div class="detail-buttons"><button class="button primary" data-action="move" data-id="${esc(e.id)}">${icon('move')}搬到别处</button><button class="button secondary" data-action="edit" data-id="${esc(e.id)}">${icon('edit')}修改信息</button></div>
  <dl class="detail-data">${e.category?`<dt>类别</dt><dd>${esc(e.category)}</dd>`:''}${e.owner?`<dt>属于谁</dt><dd>${esc(e.owner)}</dd>`:''}${e.aliases?`<dt>其他叫法</dt><dd>${esc(e.aliases)}</dd>`:''}${e.note?`<dt>备注</dt><dd>${esc(e.note)}</dd>`:''}<dt>更新于</dt><dd>${fullDate(e.updated_at)}</dd></dl>
  <button class="inline-link" data-action="missing" data-id="${esc(e.id)}">${icon(e.missing?'check':'bell')}${e.missing?'已经找到了，取消待确认':'这里没找到，标记位置待确认'}</button>
